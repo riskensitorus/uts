@@ -38,4 +38,4 @@ Berikut adalah bukti tangkapan layar saat aplikasi berhasil dijalankan melalui e
 1. Clone repository ini ke komputer Anda:
    
 ```bash
-   git clone https://github.com/riskensitorus/uts
+   git clone <https://github.com/riskensitorus/uts>
