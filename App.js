@@ -10,297 +10,315 @@ import {
   StatusBar,
   Keyboard,
   Alert,
-  Platform // Kita tambah Platform buat handle jarak aman di Android/iOS
+  KeyboardAvoidingView,
+  Platform
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function App() {
-  // State untuk menyimpan daftar transaksi
-  const [transactions, setTransactions] = useState([]);
-  
-  // State untuk menangkap input user
-  const [ket, setKet] = useState('');
-  const [nominal, setNominal] = useState('');
+  // 🎒 CLUE LOGIKA STATE: Menggunakan struktur data array object sesuai petunjuk soal
+  const [transaksi, setTransaksi] = useState([
+    { id: '1', ket: 'Uang Saku', nominal: 100000, tipe: 'masuk' },
+    { id: '2', ket: 'Beli Cilok', nominal: 10000, tipe: 'keluar' },
+  ]);
 
-  // Fungsi untuk menghitung total saldo secara real-time
-  const calculateBalance = () => {
-    return transactions.reduce((total, item) => {
-      if (item.tipe === 'masuk') {
-        return total + item.nominal;
-      } else {
-        return total - item.nominal;
-      }
-    }, 0);
-  };
+  // State Input Handling untuk Deskripsi (ket) dan Nominal
+  const [inputKet, setInputKet] = useState('');
+  const [inputNominal, setInputNominal] = useState('');
 
-  // Fungsi untuk menambah transaksi
-  const handleAddTransaction = (type) => {
-    if (!ket.trim() || !nominal.trim()) {
-      Alert.alert('Eits, Tunggu Dulu!', 'Nama transaksi dan nominal wajib diisi, Bro.');
+  // 🎒 CLUE LOGIKA STATE: Hitung total saldo otomatis menggunakan metode reduce()
+  const totalSaldo = transaksi.reduce((total, item) => {
+    if (item.tipe === 'masuk') {
+      return total + item.nominal;
+    } else {
+      return total - item.nominal;
+    }
+  }, 0);
+
+  // Fungsi Tambah Transaksi
+  const tambahTransaksi = (tipeTransaksi) => {
+    if (!inputKet.trim() || !inputNominal.trim()) {
+      Alert.alert('Input Kosong', 'Silakan isi deskripsi dan nominal terlebih dahulu.');
       return;
     }
 
-    const parsedNominal = parseInt(nominal);
-    if (isNaN(parsedNominal) || parsedNominal <= 0) {
-      Alert.alert('Input Salah', 'Masukkan nominal angka yang valid dan lebih dari 0.');
+    const nominalAngka = parseInt(inputNominal);
+    if (isNaN(nominalAngka) || nominalAngka <= 0) {
+      Alert.alert('Input Salah', 'Nominal transaksi harus berupa angka yang valid.');
       return;
     }
 
-    // 🎒 SENSEI'S LOGIC HINT IMPLEMENTATION
-    const newTransaction = {
+    // Membentuk data baru sesuai dengan struktur properti di petunjuk soal
+    const dataBaru = {
       id: Date.now().toString(),
-      ket: ket.trim(),
-      nominal: parsedNominal,
-      tipe: type 
+      ket: inputKet,          
+      nominal: nominalAngka,  
+      tipe: tipeTransaksi     
     };
 
-    setTransactions([newTransaction, ...transactions]);
-    setKet('');
-    setNominal('');
+    // Memasukkan data baru ke posisi paling atas array
+    setTransaksi([dataBaru, ...transaksi]);
+
+    // Reset Form Input
+    setInputKet('');
+    setInputNominal('');
     Keyboard.dismiss();
   };
 
-  const formatRupiah = (number) => {
-    return 'Rp ' + number.toLocaleString('id-ID');
+  // Format mata uang Rupiah
+  const formatRupiah = (angka) => {
+    return 'Rp ' + angka.toLocaleString('id-ID');
   };
 
-  const currentBalance = calculateBalance();
+  // Komponen Card untuk render FlatList
+  const renderItem = ({ item }) => {
+    const isMasuk = item.tipe === 'masuk';
+
+    return (
+      <View style={styles.historyCard}>
+        <View style={styles.cardInfo}>
+          <View style={[styles.iconContainer, { backgroundColor: isMasuk ? '#D8EAD8' : '#FADBD8' }]}>
+            <Ionicons 
+              name={isMasuk ? "arrow-down-circle" : "arrow-up-circle"} 
+              size={18} 
+              color={isMasuk ? "#3B6E4C" : "#92404E"} 
+            />
+          </View>
+          <Text style={styles.historyKet}>{item.ket}</Text>
+        </View>
+
+        {/* ✅ STYLING & LOGIKA WARNA (PENTING): Jika Pemasukan HIJAU MUTED, Jika Pengeluaran MERAH MUTED */}
+        <Text style={[styles.historyNominal, { color: isMasuk ? '#3B6E4C' : '#92404E' }]}>
+          {isMasuk ? '+ ' : '- '} {formatRupiah(item.nominal)}
+        </Text>
+      </View>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#EFEAE2" translucent={true} />
-      
-      {/* 1. Dashboard Saldo */}
-      {/* Jarak di headerContainer sudah ditinggikan agar tulisan turun */}
-      <View style={styles.headerContainer}>
-        <Text style={styles.titleApp}>DompetKu</Text>
-        <View style={styles.balanceCard}>
-          <Text style={styles.labelBalance}>Total Saldo Anda</Text>
-          <Text style={[
-            styles.textBalance, 
-            { color: currentBalance >= 0 ? '#1E6B45' : '#A93226' }
-          ]}>
-            {formatRupiah(currentBalance)}
-          </Text>
-        </View>
-      </View>
+      <StatusBar barStyle="dark-content" backgroundColor="#EADBC8" />
 
-      {/* 2. Input Form */}
-      <View style={styles.formContainer}>
-        <Text style={styles.sectionTitle}>Tambah Transaksi Baru</Text>
+      <KeyboardAvoidingView 
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
+        style={{ flex: 1 }}
+      >
         
-        <TextInput
-          style={styles.input}
-          placeholder="Nama Transaksi (e.g., Beli Kopi)"
-          placeholderTextColor="#8A857C"
-          value={ket}
-          onChangeText={setKet}
-        />
+        {/* ======================================================================
+            ✅ AREA NAVIGASI ATAS YANG MENYATU (TOTAL SALDO + INPUT CATATAN)
+           ====================================================================== */}
+        <View style={styles.topNavigationArea}>
+          
+          {/* Sektor Total Saldo */}
+          <View style={styles.saldoContainer}>
+            <Text style={styles.headerSubtitle}>Total Saldo Kampus</Text>
+            <Text style={styles.headerBalance}>{formatRupiah(totalSaldo)}</Text>
+          </View>
 
-        {/* 🎒 SENSEI'S HINT: Menggunakan keyboardType="numeric" */}
-        <TextInput
-          style={styles.input}
-          placeholder="Nominal (e.g., 20000)"
-          placeholderTextColor="#8A857C"
-          keyboardType="numeric" 
-          value={nominal}
-          onChangeText={setNominal}
-        />
+          {/* Sektor Input Catatan Transaksi Baru (Gabung ke atas) */}
+          <View style={styles.formInsideHeader}>
+            <TextInput
+              style={styles.inputField}
+              placeholder="Deskripsi transaksi (Contoh: Beli Makan)"
+              placeholderTextColor="#A89F91"
+              value={inputKet}
+              onChangeText={setInputKet}
+            />
 
-        <View style={styles.buttonGroup}>
-          <TouchableOpacity 
-            style={[styles.btn, styles.btnMasuk]} 
-            onPress={() => handleAddTransaction('masuk')}
-          >
-            <Text style={styles.btnText}>Pemasukan</Text>
-          </TouchableOpacity>
+            <TextInput
+              style={styles.inputField}
+              placeholder="Nominal (Contoh: 50000)"
+              placeholderTextColor="#A89F91"
+              keyboardType="numeric"
+              value={inputNominal}
+              onChangeText={setInputNominal}
+            />
 
-          <TouchableOpacity 
-            style={[styles.btn, styles.btnKeluar]} 
-            onPress={() => handleAddTransaction('keluar')}
-          >
-            <Text style={styles.btnText}>Pengeluaran</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+            {/* 2 Tombol Aksi */}
+            <View style={styles.buttonGroup}>
+              <TouchableOpacity 
+                style={[styles.actionButton, styles.bgMasuk]} 
+                onPress={() => tambahTransaksi('masuk')}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="add-outline" size={16} color="#FAF6F0" style={styles.btnIcon} />
+                <Text style={styles.buttonText}>Pemasukan</Text>
+              </TouchableOpacity>
 
-      {/* 3. Interactive List */}
-      <View style={styles.listContainer}>
-        <Text style={styles.sectionTitle}>Riwayat Transaksi</Text>
-        
-        <FlatList
-          data={transactions}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingBottom: 20 }}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>Belum ada transaksi, Bro!</Text>
+              <TouchableOpacity 
+                style={[styles.actionButton, styles.bgKeluar]} 
+                onPress={() => tambahTransaksi('keluar')}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="remove-outline" size={16} color="#FAF6F0" style={styles.btnIcon} />
+                <Text style={styles.buttonText}>Pengeluaran</Text>
+              </TouchableOpacity>
             </View>
-          }
-          renderItem={({ item }) => {
-            const isMasuk = item.tipe === 'masuk';
-            return (
-              <View style={styles.cardItem}>
-                <View style={styles.cardLeft}>
-                  <Text style={styles.textKet}>{item.ket}</Text>
-                  <Text style={[
-                    styles.textBadge, 
-                    { 
-                      color: isMasuk ? '#2E7D32' : '#C62828',
-                      backgroundColor: isMasuk ? '#D5E8D4' : '#F8CECC'
-                    }
-                  ]}>
-                    {isMasuk ? 'Pemasukan' : 'Pengeluaran'}
-                  </Text>
-                </View>
-                <Text style={[
-                  styles.textNominalItem, 
-                  { color: isMasuk ? '#2E7D32' : '#C62828' }
-                ]}>
-                  {isMasuk ? '+ ' : '- '}
-                  {formatRupiah(item.nominal)}
-                </Text>
+          </View>
+
+        </View>
+
+        {/* ======================================================================
+            ✅ AREA RIWAYAT TRANSAKSI (MENGALIR DI BAWAH PANEL NAVIGASI ATAS)
+           ====================================================================== */}
+        <View style={styles.historySection}>
+          <Text style={styles.sectionTitle}>Riwayat Transaksi</Text>
+          <FlatList
+            data={transaksi}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 20 }}
+            ListEmptyComponent={
+              <View style={styles.emptyStateContainer}>
+                <Ionicons name="receipt-outline" size={40} color="#BCB0A1" />
+                <Text style={styles.emptyStateText}>Belum ada riwayat keuangan.</Text>
               </View>
-            );
-          }}
-        />
-      </View>
+            }
+          />
+        </View>
+
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-// --- STYLING (Aman dari Error & Jarak Atas Sudah Diperbaiki) ---
+// --- 🎨 DETAIL STYLING PREMIUM PASTEL (PANEL ATAS MENYATU) ---
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#EFEAE2', 
+    backgroundColor: '#FAF6F0', // Warna dasar aplikasi: Cream lembut
   },
-  headerContainer: {
-    paddingHorizontal: 20,
-    // Menggunakan StatusBar.currentHeight untuk Android agar otomatis turun di bawah status bar, 
-    // dan memberikan jarak ekstra yang aman untuk semua jenis device (iOS/Android).
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) + 25 : 20,
-    paddingBottom: 10,
+  topNavigationArea: {
+    backgroundColor: '#EADBC8', // Warna dasar panel atas yang digabung
+    paddingTop: 50,             // Jarak dari notch layar atas
+    paddingHorizontal: 16,
+    paddingBottom: 24,          // Jarak bawah panel navigasi ke riwayat list
+    borderBottomLeftRadius: 28, // Lengkungan di bawah panel agar estetik
+    borderBottomRightRadius: 28,
+    borderBottomWidth: 1,
+    borderColor: '#DAC0A3',
+    elevation: 4,               // Memberikan efek bayangan di bawah panel navigasi
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
   },
-  titleApp: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#3E3A35', 
-    marginBottom: 15,
+  saldoContainer: {
+    alignItems: 'center',
+    marginBottom: 20,           // Jarak dari teks saldo ke kolom input di bawahnya
   },
-  balanceCard: {
-    backgroundColor: '#E5DEC9', 
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#D0C7AF',
-  },
-  labelBalance: {
-    fontSize: 14,
-    color: '#6E685E',
-    marginBottom: 5,
+  headerSubtitle: {
+    color: '#8A7A6B', 
+    fontSize: 12,
     fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 1.5,
+    marginBottom: 4,
   },
-  textBalance: {
-    fontSize: 28,
-    fontWeight: 'bold',
+  headerBalance: {
+    color: '#4A3E3D', 
+    fontSize: 34,               
+    fontWeight: '800',
   },
-  formContainer: {
-    backgroundColor: '#E6DFD3', 
-    marginHorizontal: 20,
-    marginTop: 10,
-    padding: 20,
+  formInsideHeader: {
+    backgroundColor: '#F5EBE0', // Kartu pembungkus input di dalam navigasi atas
+    padding: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#D3C9B9',
+    borderColor: '#E3D5CA',
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#3E3A35',
-    marginBottom: 12,
-  },
-  input: {
-    backgroundColor: '#EFEAE2', 
-    borderWidth: 1,
-    borderColor: '#C8BEAE',
+  inputField: {
+    backgroundColor: '#FAF6F0', // Input kontras pastel di dalam header
     borderRadius: 10,
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: '#3E3A35',
-    marginBottom: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#4A3E3D',
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#E3D5CA',
   },
   buttonGroup: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: 12,
   },
-  btn: {
+  actionButton: {
     flex: 1,
-    paddingVertical: 14,
+    flexDirection: 'row',
+    paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  btnMasuk: {
-    backgroundColor: '#2E7D32', 
-    marginRight: 8,
+  bgMasuk: {
+    backgroundColor: '#4D7C5D', // Hijau Sage Muted
   },
-  btnKeluar: {
-    backgroundColor: '#C62828', 
-    marginLeft: 8,
+  bgKeluar: {
+    backgroundColor: '#A64B55', // Merah Terracotta Muted
   },
-  btnText: {
-    color: '#F4EFE6', 
-    fontWeight: 'bold',
-    fontSize: 15,
+  btnIcon: {
+    marginRight: 4,
   },
-  listContainer: {
+  buttonText: {
+    color: '#FAF6F0',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  /* --- SEKTOR RIWAYAT TRANSAKSI DI BAWAH PANEL --- */
+  historySection: {
     flex: 1,
-    marginHorizontal: 20,
+    marginHorizontal: 16,
     marginTop: 20,
   },
-  cardItem: {
-    backgroundColor: '#E6DFD3',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#D3C9B9',
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#655546', 
+    marginBottom: 12,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
-  cardLeft: {
+  historyCard: {
+    backgroundColor: '#F5EBE0', 
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#E3D5CA',
+  },
+  cardInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
     flex: 1,
   },
-  textKet: {
-    fontSize: 16,
+  iconContainer: {
+    padding: 6,
+    borderRadius: 8,
+    marginRight: 12,
+  },
+  historyKet: {
+    fontSize: 14,
     fontWeight: '600',
-    color: '#3E3A35',
-    marginBottom: 4,
+    color: '#4A3E3D',
+    flex: 1,
   },
-  textBadge: {
-    fontSize: 11,
-    fontWeight: '600',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-    alignSelf: 'flex-start',
-    overflow: 'hidden',
+  historyNominal: {
+    fontSize: 14,
+    fontWeight: '700',
   },
-  textNominalItem: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  emptyContainer: {
+  emptyStateContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 40,
+    marginTop: 60,
+    gap: 6,
   },
-  emptyText: {
-    fontSize: 15,
-    color: '#8A857C',
-    fontWeight: '500',
-    fontStyle: 'italic',
+  emptyStateText: {
+    color: '#BCB0A1',
+    fontSize: 13,
   },
 });
